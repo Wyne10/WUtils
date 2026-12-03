@@ -145,8 +145,12 @@ checked in this order — the first match wins:
 
 `world`, `range`, and `except` apply to all three dynamic strategies (`BiomeLocation` and
 `NearestStructureLocation` both search from a `RandomLocation` internally), not just
-`RandomLocation` on its own. A candidate location is never trusted as final — it's
-snapped to the highest solid block and checked against every condition before being used.
+`RandomLocation` on its own. Any component in `range` or `except` can also use `border`
+(`-border`, `+border`, or bare `border` — min edge on the left of `..`, max edge on the
+right, with optional offsets like `border-100`) or the shorthand `range: border` to track
+the world's live `WorldBorder` on X/Z (and world height limits on Y). A candidate location
+is never trusted as final — it's snapped to the highest solid block and checked against
+every condition before being used.
 
 ## Conditions
 

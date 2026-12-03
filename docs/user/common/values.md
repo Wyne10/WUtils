@@ -16,7 +16,7 @@ schema built on these.
 
 ## Ranges
 
-Five range types share one shape — minimum, maximum, random sampling, containment,
+Six range types share one shape — minimum, maximum, random sampling, containment,
 iteration — over different value types:
 
 | Type | Value | Config string format |
@@ -26,6 +26,7 @@ iteration — over different value types:
 | `TimeSpanRange` | `TimeSpan` (see below) | `min..max`, each a duration string like `5s` |
 | `VectorRange` | `Vector` | `minX,minY,minZ..maxX,maxY,maxZ` |
 | `LocationRange` | `Location` | `world minX,minY,minZ..maxX,maxY,maxZ` |
+| `BorderLocationRange` | `Location` | `border` or `minX,minY,minZ..maxX,maxY,maxZ` with `-border`/`+border`/`border` components (and optional offsets like `border-100`) — tracks live `WorldBorder` on X/Z and world height limits on Y |
 
 ```java
 import me.wyne.wutils.common.range.ClosedIntRange;

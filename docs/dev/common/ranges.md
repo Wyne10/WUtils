@@ -18,7 +18,8 @@ Each range type pairs with one or more standalone `Iterator<T>` classes in the `
 | `DoubleRange`    | `Double`                           | `DoubleRangeIterator`    | closed `[min, max]`  | closed `[min, max]`  | ascending, step 1.0               |
 | `TimeSpanRange`  | `TimeSpan`                         | `TimeSpanIterator`       | closed `[min, max]`  | closed `[min, max]`  | ascending, step 1 second          |
 | `VectorRange`    | `Vector`                           | `VectorRangeIterator`    | closed box, all axes | closed box, all axes | X fastest, Y, Z slowest, step 1.0 |
-| `LocationRange`  | `Location` (extends `VectorRange`) | `LocationRangeIterator`  | closed box, all axes | closed box, all axes | X fastest, Y, Z slowest           |
+| `LocationRange`       | `Location` (extends `VectorRange`)   | `LocationRangeIterator`  | closed box, all axes | closed box, all axes | X fastest, Y, Z slowest           |
+| `BorderLocationRange` | `Location` (extends `LocationRange`) | `LocationRangeIterator`  | closed box, live border | closed box, live border | X fastest, Y, Z slowest        |
 
 `VectorRange` additionally offers `VectorRangeEdgeIterator` (box wireframe only) as a distinct iterator obtained by constructing it directly rather than through `VectorRange.iterator()`. `CircleEdgeIterator` stands apart from this table entirely — it has no owning `Range` subclass and is built and used on its own.
 
@@ -96,6 +97,7 @@ Every range type except `LocationRange` (which composes `VectorRange`'s parser) 
 | `TimeSpanRange.getTimeSpanRange` (`TimeSpanRange.java:54-57`) | `min..max`                             | each side parsed by `Durations.getTimeSpan` — see [Durations and Cooldowns](durations.md) for the duration string syntax                                                                     |
 | `VectorRange.getVectorRange` (`VectorRange.java:83-86`)       | `minX,minY,minZ..maxX,maxY,maxZ`       | each half parsed by `VectorUtils.getVectorOrZero`, which defaults any blank axis to `0`                                                                                                      |
 | `LocationRange.getLocationRange` (`LocationRange.java:91-94`) | `world minX,minY,minZ..maxX,maxY,maxZ` | split on whitespace/colon via `Args`; the world half is resolved with `Bukkit.getWorld`, subject to the null-world risk above; the coordinate half delegates to `VectorRange.getVectorRange` |
+| `BorderLocationRange.parseLocationRange` / `parseVectorRange` (`BorderLocationRange.java:100-122`) | `border`, or `minX,minY,minZ..maxX,maxY,maxZ` with `border` tokens | accepts `-border`, `+border`, or positional `border` (min on left of `..`, max on right), with optional numeric offsets like `border-100`; resolves live `WorldBorder` on X/Z and world min/max height on Y on every query, falling back to plain `LocationRange`/`VectorRange` when no `border` token is present |
 
 Because the two-`Vector` `VectorRange` constructor normalizes per-axis, a string-built `VectorRange`/`LocationRange` is always a valid, non-inverted box regardless of which corner is written first in config — the normalization risk described above applies only to the dimension/radius constructors, not to the string parsers.
 

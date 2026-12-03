@@ -2,6 +2,7 @@ package me.wyne.wutils.structure.location;
 
 import me.wyne.wutils.common.config.ConfigUtils;
 import me.wyne.wutils.common.location.LocationUtils;
+import me.wyne.wutils.common.range.BorderLocationRange;
 import me.wyne.wutils.common.range.LocationRange;
 import me.wyne.wutils.common.range.VectorRange;
 import me.wyne.wutils.config.ConfigEntry;
@@ -56,11 +57,10 @@ public record RandomLocation(@NotNull LocationRange range, @Nullable VectorRange
         public @NotNull StructureLocation create(@NotNull String key, @NotNull ConfigurationSection config) {
             var section = ConfigUtils.getConfigurationSection(config, key);
             var world = Bukkit.getWorld(section.getString("world", "world"));
-            var vectorRange = ConfigUtils.getVectorRange(section, "range");
-            var locationRange = new LocationRange(world, vectorRange);
+            var locationRange = BorderLocationRange.parseLocationRange(world, section.getString("range"));
             VectorRange except = null;
             if (section.contains("except")) {
-                except = ConfigUtils.getVectorRange(section, "except");
+                except = BorderLocationRange.parseVectorRange(world, section.getString("except"));
             }
             return new RandomLocation(locationRange, except);
         }

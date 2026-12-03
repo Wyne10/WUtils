@@ -88,6 +88,28 @@ point.
 draws a point uniformly at random from `range`, optionally excluding a
 sub-volume `except`.
 
+`RandomLocation.Factory` parses both `range` and `except` through
+`BorderLocationRange`
+(`common/src/main/java/me/wyne/wutils/common/range/BorderLocationRange.java`),
+so any coordinate component may reference the world's live `WorldBorder`
+instead of a fixed number:
+
+- `-border` / `+border` select the min (`center - size/2`) or max
+  (`center + size/2`) edge on X/Z, or `world.getMinHeight()` /
+  `world.getMaxHeight()` on Y.
+- Bare `border` selects the min edge on the left side of `..` and the max edge
+  on the right (e.g. `border,0,border..border,0,border` or
+  `-border,0,-border..border,0,border`).
+- Optional numeric offsets are supported (e.g. `-border+100,0,-border+100..border-100,255,border-100`).
+- `range: border` (or `-border..border`) is shorthand for the full world border
+  across the world's full height.
+
+When a range contains any `border` component, it is stored as a
+`BorderLocationRange` that resolves `World#getWorldBorder()` dynamically on
+each `getLocation()` / `withinBounds()` call (so live border changes apply
+immediately) and preserves the `border` tokens in `toConfig()`. Static ranges
+still instantiate plain `LocationRange` / `VectorRange`.
+
 **Sharp edge:** `getLocation()`
 (`structure/src/main/java/me/wyne/wutils/structure/location/RandomLocation.java:24-33`)
 loops, redrawing, until it lands outside `except`. If `except` covers the
