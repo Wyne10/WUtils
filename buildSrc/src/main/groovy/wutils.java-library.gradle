@@ -23,7 +23,9 @@ tasks.named("publish") {
 
 mavenPublishing {
     publishToMavenCentral()
-    signAllPublications()
+    if (findProperty("signing.keyId") != null || findProperty("signingInMemoryKey") != null) {
+        signAllPublications()
+    }
 
     pom {
         url = "https://github.com/Wyne10/WUtils"

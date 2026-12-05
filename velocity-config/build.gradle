@@ -1,0 +1,37 @@
+plugins {
+    id 'wutils.java-library'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+    compileOnly 'org.slf4j:slf4j-api:2.0.16'
+    compileOnly 'org.apache.logging.log4j:log4j-core:2.26.1'
+    implementation 'org.yaml:snakeyaml:2.3'
+    implementation 'ru.vyarus:yaml-config-updater:1.4.4'
+    implementation 'org.javatuples:javatuples:1.2'
+
+    testImplementation platform('org.junit:junit-bom:5.14.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.slf4j:slf4j-simple:2.0.16'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+version = '1.0.0'
+
+mavenPublishing {
+    coordinates(findProperty("centralGroup").toString(), "wutils-velocity-config", version.toString())
+
+    pom {
+        name = "WUtils Velocity Config"
+        description = "Annotation-based YAML configuration utilities for Velocity plugins without Bukkit dependencies."
+        inceptionYear = "2026"
+    }
+}
