@@ -18,6 +18,7 @@ import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -89,7 +90,7 @@ public abstract class CompositeVelocityPlugin<T extends CompositeVelocityPlugin<
             try (InputStream in = Objects.requireNonNull(
                     getClass().getClassLoader().getResourceAsStream(resourcePath),
                     "Bundled resource not found: " + resourcePath)) {
-                Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
             slf4jLogger.error("Failed saving resource '{}'", resourcePath, e);
