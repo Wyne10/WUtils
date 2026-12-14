@@ -3,6 +3,7 @@ package me.wyne.wutils.common.world;
 import me.wyne.wutils.common.range.ClosedIntRange;
 import me.wyne.wutils.common.range.VectorRange;
 import me.wyne.wutils.common.vector.VectorUtils;
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -41,17 +42,37 @@ public final class WorldUtils {
     }
 
     /** @see #getHighestBlockAtAsync(World, int, int) */
+    public static @NotNull CompletableFuture<@NotNull Block> getHighestBlockAtAsync(@NotNull World world, int x, int z, @NotNull HeightMap heightMap) {
+        return world.getChunkAtAsync(x >> 4, z >> 4)
+                .thenApply(chunk -> getSurfaceBlockAt(world, x, z, heightMap));
+    }
+
+    /** @see #getHighestBlockAtAsync(World, int, int) */
     public static @NotNull CompletableFuture<@NotNull Location> getHighestLocationAtAsync(@NotNull World world, int x, int z) {
         return world.getChunkAtAsync(x >> 4, z >> 4)
                 .thenApply(chunk -> getSurfaceBlockAt(world, x, z).getLocation());
     }
 
-    // Safe guard for stale height map data
+    /** @see #getHighestBlockAtAsync(World, int, int, HeightMap) */
+    public static @NotNull CompletableFuture<@NotNull Location> getHighestLocationAtAsync(@NotNull World world, int x, int z, @NotNull HeightMap heightMap) {
+        return world.getChunkAtAsync(x >> 4, z >> 4)
+                .thenApply(chunk -> getSurfaceBlockAt(world, x, z, heightMap).getLocation());
+    }
+
     private static @NotNull Block getSurfaceBlockAt(@NotNull World world, int x, int z) {
-        var block = world.getHighestBlockAt(x, z);
+        return getSurfaceBlockAt(world, world.getHighestBlockAt(x, z), false);
+    }
+
+    private static @NotNull Block getSurfaceBlockAt(@NotNull World world, int x, int z, @NotNull HeightMap heightMap) {
+        var ignoreLiquids = heightMap == HeightMap.OCEAN_FLOOR || heightMap == HeightMap.OCEAN_FLOOR_WG;
+        return getSurfaceBlockAt(world, world.getHighestBlockAt(x, z, heightMap), ignoreLiquids);
+    }
+
+    // Safe guard for stale height map data
+    private static @NotNull Block getSurfaceBlockAt(@NotNull World world, @NotNull Block block, boolean ignoreLiquids) {
         if (!block.getType().isAir())
             return block;
-        while (block.getY() > world.getMinHeight() && !block.getType().isSolid() && !block.isLiquid())
+        while (block.getY() > world.getMinHeight() && !block.getType().isSolid() && (ignoreLiquids || !block.isLiquid()))
             block = block.getRelative(BlockFace.DOWN);
         return block;
     }
@@ -61,9 +82,19 @@ public final class WorldUtils {
         return getHighestBlockAtAsync(world, NumberConversions.floor(x), NumberConversions.floor(z));
     }
 
+    /** @see #getHighestBlockAtAsync(World, int, int, HeightMap) */
+    public static @NotNull CompletableFuture<@NotNull Block> getHighestBlockAtAsync(@NotNull World world, double x, double z, @NotNull HeightMap heightMap) {
+        return getHighestBlockAtAsync(world, NumberConversions.floor(x), NumberConversions.floor(z), heightMap);
+    }
+
     /** @see #getHighestBlockAtAsync(World, int, int) */
     public static @NotNull CompletableFuture<@NotNull Location> getHighestLocationAtAsync(@NotNull World world, double x, double z) {
         return getHighestLocationAtAsync(world, NumberConversions.floor(x), NumberConversions.floor(z));
+    }
+
+    /** @see #getHighestBlockAtAsync(World, int, int, HeightMap) */
+    public static @NotNull CompletableFuture<@NotNull Location> getHighestLocationAtAsync(@NotNull World world, double x, double z, @NotNull HeightMap heightMap) {
+        return getHighestLocationAtAsync(world, NumberConversions.floor(x), NumberConversions.floor(z), heightMap);
     }
 
     /** @see #getHighestBlockAtAsync(World, int, int) */
@@ -71,9 +102,19 @@ public final class WorldUtils {
         return getHighestBlockAtAsync(world, vector.getBlockX(), vector.getBlockZ());
     }
 
+    /** @see #getHighestBlockAtAsync(World, int, int, HeightMap) */
+    public static @NotNull CompletableFuture<@NotNull Block> getHighestBlockAtAsync(@NotNull World world, @NotNull Vector vector, @NotNull HeightMap heightMap) {
+        return getHighestBlockAtAsync(world, vector.getBlockX(), vector.getBlockZ(), heightMap);
+    }
+
     /** @see #getHighestBlockAtAsync(World, int, int) */
     public static @NotNull CompletableFuture<@NotNull Location> getHighestLocationAtAsync(@NotNull World world, @NotNull Vector vector) {
         return getHighestLocationAtAsync(world, vector.getBlockX(), vector.getBlockZ());
+    }
+
+    /** @see #getHighestBlockAtAsync(World, int, int, HeightMap) */
+    public static @NotNull CompletableFuture<@NotNull Location> getHighestLocationAtAsync(@NotNull World world, @NotNull Vector vector, @NotNull HeightMap heightMap) {
+        return getHighestLocationAtAsync(world, vector.getBlockX(), vector.getBlockZ(), heightMap);
     }
 
     /** @see #getHighestBlockAtAsync(World, int, int) */
@@ -81,9 +122,19 @@ public final class WorldUtils {
         return getHighestBlockAtAsync(location.getWorld(), location.getBlockX(), location.getBlockZ());
     }
 
+    /** @see #getHighestBlockAtAsync(World, int, int, HeightMap) */
+    public static @NotNull CompletableFuture<@NotNull Block> getHighestBlockAtAsync(@NotNull Location location, @NotNull HeightMap heightMap) {
+        return getHighestBlockAtAsync(location.getWorld(), location.getBlockX(), location.getBlockZ(), heightMap);
+    }
+
     /** @see #getHighestBlockAtAsync(World, int, int) */
     public static @NotNull CompletableFuture<@NotNull Location> getHighestLocationAtAsync(@NotNull Location location) {
         return getHighestLocationAtAsync(location.getWorld(), location.getBlockX(), location.getBlockZ());
+    }
+
+    /** @see #getHighestBlockAtAsync(World, int, int, HeightMap) */
+    public static @NotNull CompletableFuture<@NotNull Location> getHighestLocationAtAsync(@NotNull Location location, @NotNull HeightMap heightMap) {
+        return getHighestLocationAtAsync(location.getWorld(), location.getBlockX(), location.getBlockZ(), heightMap);
     }
 
     /** @return a uniformly random point within {@link #CHUNK_RANGE} (all three axes) */

@@ -149,8 +149,9 @@ checked in this order — the first match wins:
 (`-border`, `+border`, or bare `border` — min edge on the left of `..`, max edge on the
 right, with optional offsets like `border-100`) or the shorthand `range: border` to track
 the world's live `WorldBorder` on X/Z (and world height limits on Y). A candidate location
-is never trusted as final — it's snapped to the highest solid block and checked against
-every condition before being used.
+is never trusted as final — it's snapped to the highest `OCEAN_FLOOR` block (`+1`) and checked
+against every condition before being used (use the `heightMap` modifier to move placement to a
+different height map afterward).
 
 ## Conditions
 
@@ -232,6 +233,7 @@ the exceptions.
 |---|---|---|---|---|
 | `rotate` | the paste's rotation | angles that are multiples of 90 (`90 180`), one picked per placement | `0 90 180 270` for empty, `any`, `random` or `true` | 1 |
 | `flip` | the paste's mirroring | axes (`x`, `y`, `z`, `none`), one picked per placement | `none x z` for empty, `any`, `random` or `true` | 1 |
+| `heightMap` | snaps placement Y to a height map (`+1`) | a Bukkit `HeightMap` name, e.g. `WORLD_SURFACE`, `MOTION_BLOCKING` | `OCEAN_FLOOR` | 2 |
 | `altitude` | the placement Y | an [`IntOperation`](https://app.gitbook.com/s/BlHpY9Cbyf7QuSQXTKKu/common/operations) string, e.g. `+2` | Y is left unchanged | 2 |
 | `offset` | a random Y offset on the placement | a [`ClosedIntRange`](../common/values.md#ranges) string, e.g. `-2..2` | Y is left unchanged | 2 |
 | `expand` / `contract` | one face of the protected region | `direction amount(1)` | no `direction` default | 3 |

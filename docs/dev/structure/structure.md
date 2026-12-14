@@ -74,12 +74,12 @@ Generation happens in two phases, both retried together as one unit:
 
 ```mermaid
 flowchart TD
-    A["location.getLocation()\n(candidate point, main thread)"] --> B["snap to highest block + 1\n(WorldUtils.getHighestLocationAtAsync)"]
+    A["location.getLocation()\n(candidate point, main thread)"] --> B["snap to ocean floor + 1\n(WorldUtils.getHighestLocationAtAsync, OCEAN_FLOOR)"]
     B --> C{LocationConditions\nall pass?}
     C -- no --> A
     C -- yes --> D["scheme.getClipboard()"]
     D --> E["ClipboardModifiers\n(rotate, flip)"]
-    E --> F["LocationModifiers\n(altitude, offset)"]
+    E --> F["LocationModifiers\n(heightMap, altitude, offset)"]
     F --> G["region.getRegion(...)\n+ Scheme.toWorld(...)"]
     G --> H["IntermediateStructure"]
     H --> I["RegionModifiers\n(expand, contract, outset, inset)"]
@@ -89,9 +89,9 @@ flowchart TD
 ```
 
 **Phase 1 — location and clipboard**
-(`getIntermediateStructure`, `structure/src/main/java/me/wyne/wutils/structure/Structure.java:271-308`).
+(`getIntermediateStructure`, `structure/src/main/java/me/wyne/wutils/structure/Structure.java:274-311`).
 The `StructureLocation` yields a candidate point; the caller snaps it to the
-highest solid block (`+1`) and checks every `LocationCondition`
+highest `HeightMap.OCEAN_FLOOR` block (`+1`) and checks every `LocationCondition`
 (see [Locations and Conditions](locations.md)). Any failure restarts the
 whole attempt from a fresh candidate location. Once a location survives, the
 `Scheme` supplies the clipboard, `ClipboardModifier`s pick the paste
@@ -103,7 +103,7 @@ point, and `StructureRegion` builds the pre-modifier WorldGuard region shape
 a snapshot of everything resolved so far.
 
 **Phase 2 — region and conditions**
-(`createWorldStructure`, `structure/src/main/java/me/wyne/wutils/structure/Structure.java:247-269`).
+(`createWorldStructure`, `structure/src/main/java/me/wyne/wutils/structure/Structure.java:250-272`).
 `RegionModifier`s (expand/contract/outset/inset) reshape the protected
 region, then every `RegionCondition` is checked against the *final* shape.
 Failing any of them restarts from Phase 1 — not just the region step —

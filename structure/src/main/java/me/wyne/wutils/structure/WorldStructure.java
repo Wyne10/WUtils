@@ -28,6 +28,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 
@@ -95,11 +96,12 @@ public class WorldStructure implements AutoCloseable {
      * protected region. If pasting or registration throws, the snapshot is restored before the
      * exception is rethrown, so a failed spawn leaves the world unchanged.
      */
-    public void spawn() {
+    public @NotNull Clipboard spawn() {
         snapshot = getRegionSnapshot();
         try {
             pasteStructure();
             setProtectedRegion();
+            return snapshot;
         } catch (RuntimeException e) {
             restoreRegionSnapshot();
             throw e;
@@ -148,6 +150,10 @@ public class WorldStructure implements AutoCloseable {
 
     public @NotNull Transform getTransform() {
         return transform;
+    }
+
+    public @Nullable Clipboard getSnapshot() {
+        return snapshot;
     }
 
     /**

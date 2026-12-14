@@ -12,25 +12,28 @@ groupings for config-friendly filtering (`BiomePreset`).
 
 ## WorldUtils — highest-block lookups
 
-`getHighestBlockAtAsync` / `getHighestLocationAtAsync` come in eight overloads, all converging on
-the `(World, int x, int z)` pair
-(`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:38-47`): variants taking
+`getHighestBlockAtAsync` / `getHighestLocationAtAsync` come in sixteen overloads, all converging on
+the `(World, int x, int z)` and `(World, int x, int z, HeightMap)` pairs
+(`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:39-60`): variants taking
 `double` coordinates (floored via `NumberConversions.floor`), a `Vector` (using its block
-coordinates), or a `Location` (using its world and block coordinates).
+coordinates), or a `Location` (using its world and block coordinates), each with or without an
+explicit `HeightMap`.
 
 Each loads the target chunk via `World.getChunkAtAsync(x >> 4, z >> 4)` first, then resolves the
-future to `World.getHighestBlockAt(x, z)` (or its `Location`). It is safe to call from off the main
+future to `World.getHighestBlockAt(x, z)` / `World.getHighestBlockAt(x, z, heightMap)` (or its
+`Location`). It is safe to call from off the main
 thread; per Bukkit's `getChunkAtAsync` contract, the completion callback itself still runs on the
 **server main thread**, so code chained onto the returned `CompletableFuture` can safely touch
 Bukkit API without hopping threads again.
 
 The result is guarded against a stale height map, which FastAsyncWorldEdit can leave behind after
 clearing blocks. When `getHighestBlockAt` returns air, `getSurfaceBlockAt`
-(`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:50-57`) walks down to the first
-solid or liquid block, stopping at the world's minimum height.
+(`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:62-78`) walks down to the first
+solid or liquid block (skipping liquids as well for `OCEAN_FLOOR` / `OCEAN_FLOOR_WG`), stopping at
+the world's minimum height.
 
 **Sharp edge:** the `Location`-based overloads
-(`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:80-87`) pass
+(`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:121-138`) pass
 `location.getWorld()` straight into the `@NotNull World world` parameter of the `(World, int, int)`
 overload. Bukkit allows `Location.getWorld()` to return `null` (e.g. for a location whose world was
 unloaded). Passing such a location does **not** fail at the call site — it throws a
@@ -45,16 +48,16 @@ the null reference. Callers passing a `Location` should ensure its world is non-
 | `CHUNK_Y_RANGE` | `ClosedIntRange(0, 255)` |
 | `CHUNK_RANGE` | a `VectorRange` spanning the full in-chunk volume, `(0,0,0)` to `(15,255,15)` |
 
-See `common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:26-30`, and
+See `common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:27-31`, and
 [Ranges](ranges.md) for `ClosedIntRange`/`VectorRange` themselves.
 
-`getRandomChunkPoint()` (`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:90-92`)
+`getRandomChunkPoint()` (`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:141-143`)
 returns a uniformly random point within `CHUNK_RANGE` on all three axes.
-`getRandomChunkPoint2D()` (`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:95-97`)
+`getRandomChunkPoint2D()` (`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:146-148`)
 does the same for X/Z only, with Y fixed at `0`.
 
 `HIGHLAND_REGEX`
-(`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:24`) matches biome enum names
+(`common/src/main/java/me/wyne/wutils/common/world/WorldUtils.java:25`) matches biome enum names
 describing elevated terrain (`MOUNTAINS`, `HILLS`, `PEAKS`, `SLOPES`, `PLATEAU`, `ERODED`); it
 backs `BiomePreset.HIGHLAND` below.
 

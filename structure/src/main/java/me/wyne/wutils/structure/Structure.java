@@ -24,6 +24,7 @@ import me.wyne.wutils.structure.modifier.StructureModifier;
 import me.wyne.wutils.structure.modifier.clipboard.FlipClipboardModifier;
 import me.wyne.wutils.structure.modifier.clipboard.RotateClipboardModifier;
 import me.wyne.wutils.structure.modifier.location.AltitudeLocationModifier;
+import me.wyne.wutils.structure.modifier.location.HeightMapLocationModifier;
 import me.wyne.wutils.structure.modifier.location.OffsetLocationModifier;
 import me.wyne.wutils.structure.modifier.snapshot.BiomesSnapshotModifier;
 import me.wyne.wutils.structure.modifier.snapshot.EntitiesSnapshotModifier;
@@ -59,6 +60,7 @@ import me.wyne.wutils.structure.region.StructureRegion;
 import me.wyne.wutils.structure.region.condition.RegionCondition;
 import me.wyne.wutils.structure.scheme.Scheme;
 import org.bukkit.Bukkit;
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.Contract;
@@ -96,6 +98,7 @@ public class Structure implements CompositeConfigSerializable, ConfigDeserializa
     static {
         STRUCTURE_MODIFIER_MAP.put(StructureModifier.CLIPBOARD_ROTATE.getKey(), new RotateClipboardModifier.Factory());
         STRUCTURE_MODIFIER_MAP.put(StructureModifier.CLIPBOARD_FLIP.getKey(), new FlipClipboardModifier.Factory());
+        STRUCTURE_MODIFIER_MAP.put(StructureModifier.LOCATION_HEIGHT_MAP.getKey(), new HeightMapLocationModifier.Factory());
         STRUCTURE_MODIFIER_MAP.put(StructureModifier.LOCATION_ALTITUDE.getKey(), new AltitudeLocationModifier.Factory());
         STRUCTURE_MODIFIER_MAP.put(StructureModifier.LOCATION_OFFSET.getKey(), new OffsetLocationModifier.Factory());
         STRUCTURE_MODIFIER_MAP.put(StructureModifier.SNAPSHOT_ENTITIES.getKey(), new EntitiesSnapshotModifier.Factory());
@@ -274,7 +277,7 @@ public class Structure implements CompositeConfigSerializable, ConfigDeserializa
         if (elapsedMillis > timeoutMillis)
             return CompletableFuture.failedFuture(new IllegalStateException("Couldn't generate intermediate structure in " + timeoutMillis + " ms"));
         return CompletableFuture.supplyAsync(location::getLocation, Schedulers.sync())
-                .thenCompose(WorldUtils::getHighestLocationAtAsync)
+                .thenCompose(loc -> WorldUtils.getHighestLocationAtAsync(loc, HeightMap.OCEAN_FLOOR))
                 .thenComposeAsync(highestLocation -> {
                     if (token != null && token.isCancelled())
                         return getIntermediateStructure(startTime, System.currentTimeMillis() - startTime, timeoutMillis, token, executor);

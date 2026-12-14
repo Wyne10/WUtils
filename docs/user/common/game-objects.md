@@ -154,9 +154,11 @@ WorldUtils.getHighestLocationAtAsync(world, x, z)
 
 If the server's height map is stale and reports air for that column, which
 FastAsyncWorldEdit can leave behind after clearing blocks, the lookup walks down to the first
-solid or liquid block instead of returning air.
+solid or liquid block (skipping liquids too for `OCEAN_FLOOR` / `OCEAN_FLOOR_WG`) instead of
+returning air.
 
-Overloads accept `(World, int/double x, int/double z)`, a `Vector`, or a `Location`.
+Overloads accept `(World, int/double x, int/double z)`, a `Vector`, or a `Location`, each with
+an optional trailing `HeightMap`.
 **Pass a `Location` with a non-null world** — the world-based overloads read
 `location.getWorld()` directly, and Bukkit allows that to be `null` for a location whose
 world got unloaded. Passing one throws a `NullPointerException` from inside `WorldUtils`,

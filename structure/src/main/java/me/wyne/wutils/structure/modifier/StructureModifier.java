@@ -12,6 +12,7 @@ package me.wyne.wutils.structure.modifier;
 public enum StructureModifier {
     CLIPBOARD_ROTATE("rotate"),
     CLIPBOARD_FLIP("flip"),
+    LOCATION_HEIGHT_MAP("heightMap"),
     LOCATION_ALTITUDE("altitude"),
     LOCATION_OFFSET("offset"),
     REGION_EXPAND("expand"),
