@@ -11,12 +11,14 @@ import me.wyne.wutils.config.configurables.item.*;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Adds one enchantment, ignoring level restrictions and conflicts (so e.g. {@code Sharpness 10}
- * or incompatible enchantment pairs are both accepted).
+ * or incompatible enchantment pairs are both accepted). When applied to an
+ * {@link EnchantmentStorageMeta}, adds it as a stored enchantment instead.
  *
  * <p>Config form is {@code <key> <level>} (a namespaced key, e.g. {@code minecraft:sharpness 5})
  * or a section with {@code enchantment} and {@code level} keys. The string form splits on
@@ -39,7 +41,11 @@ public class EnchantmentAttribute extends ConfigurableAttribute<EnchantmentAttri
 
     @Override
     public void apply(@NotNull ItemMeta meta) {
-        meta.addEnchant(getValue().enchantment(), getValue().level(), true);
+        if (meta instanceof EnchantmentStorageMeta storageMeta) {
+            storageMeta.addStoredEnchant(getValue().enchantment(), getValue().level(), true);
+        } else {
+            meta.addEnchant(getValue().enchantment(), getValue().level(), true);
+        }
     }
 
     @Override
