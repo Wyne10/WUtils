@@ -26,12 +26,12 @@ public enum BiomePreset {
                     && !biome.name().equals("CUSTOM"))
             .collect(Collectors.toUnmodifiableSet())),
     SNOWY("SNOWY_TAIGA", "SNOWY_TUNDRA", "SNOWY_BEACH", "ICE_SPIKES",
-            "SNOWY_TAIGA_MOUNTAINS", "FROZEN_RIVER"),
+            "SNOWY_TAIGA_MOUNTAINS", "SNOWY_TAIGA_HILLS", "SNOWY_MOUNTAINS", "FROZEN_RIVER"),
     COLD("MOUNTAINS", "GRAVELLY_MOUNTAINS", "WOODED_MOUNTAINS",
             "MODIFIED_GRAVELLY_MOUNTAINS", "FROZEN_OCEAN", "DEEP_FROZEN_OCEAN",
             "TAIGA", "TAIGA_MOUNTAINS", "GIANT_TREE_TAIGA", "GIANT_SPRUCE_TAIGA",
-            "STONE_SHORE", "WOODED_HILLS", "TAIGA_HILLS", "SNOWY_TAIGA_HILLS",
-            "GIANT_TREE_TAIGA_HILLS", "GIANT_SPRUCE_TAIGA_HILLS", "SNOWY_MOUNTAINS"),
+            "STONE_SHORE", "WOODED_HILLS", "TAIGA_HILLS",
+            "GIANT_TREE_TAIGA_HILLS", "GIANT_SPRUCE_TAIGA_HILLS"),
     SNOWY_OR_COLD(Stream.concat(BiomePreset.SNOWY.getBiomes().stream(), BiomePreset.COLD.getBiomes().stream())
             .collect(Collectors.toUnmodifiableSet())),
     LUSH("PLAINS", "SUNFLOWER_PLAINS", "FOREST", "FLOWER_FOREST", "BIRCH_FOREST",
