@@ -26,7 +26,7 @@ the first time a structure is generated.
 
 ```kotlin
 dependencies {
-    implementation("io.github.wyne10:wutils-structure:1.2.9")
+    implementation("io.github.wyne10:wutils-structure:1.3.1")
 }
 ```
 

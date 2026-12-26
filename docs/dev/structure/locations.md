@@ -165,8 +165,8 @@ section:
 | `is-not-in-biome` | list of `Biome` names | `BiomeCondition` (inverted) |
 | `is-in-biome-preset` | list of preset names | `BiomePresetCondition` |
 | `is-not-in-biome-preset` | list of preset names | `BiomePresetCondition` (inverted) |
-| `is-on-block` | list of `Material` names | `BlockCondition` |
-| `is-not-on-block` | list of `Material` names | `BlockCondition` (inverted) |
+| `is-on-block` | list of `Material` names | `OnBlockCondition` |
+| `is-not-on-block` | list of `Material` names | `OnBlockCondition` (inverted) |
 | `is-in-ocean` | boolean | `OceanCondition` |
 | `is-in-mountains` | boolean | `MountainsCondition` |
 | `altitude` | comparator string, e.g. `">=64"` | `AltitudeCondition` |

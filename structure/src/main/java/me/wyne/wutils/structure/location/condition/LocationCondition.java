@@ -30,9 +30,13 @@ public interface LocationCondition extends CompositeConfigSerializable {
                 put("is-not-in-biome-preset", (key, config) ->
                         BiomePresetCondition.of(config.getStringList(key), true));
                 put("is-on-block", (key, config) ->
-                        new BlockCondition(ConfigUtils.getMaterialEnumSet(config, key), false));
+                        new OnBlockCondition(ConfigUtils.getMaterialEnumSet(config, key), false));
                 put("is-not-on-block", (key, config) ->
-                        new BlockCondition(ConfigUtils.getMaterialEnumSet(config, key), true));
+                        new OnBlockCondition(ConfigUtils.getMaterialEnumSet(config, key), true));
+                put("is-under-block", (key, config) ->
+                        new UnderBlockCondition(ConfigUtils.getMaterialEnumSet(config, key), false));
+                put("is-not-under-block", (key, config) ->
+                        new UnderBlockCondition(ConfigUtils.getMaterialEnumSet(config, key), true));
                 // inverted: "is-in-ocean: true" must store invert = false
                 put("is-in-ocean", (key, config) ->
                         new OceanCondition(!config.getBoolean(key)));

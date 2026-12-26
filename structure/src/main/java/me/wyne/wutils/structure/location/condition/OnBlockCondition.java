@@ -9,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 import java.util.Set;
 
-public record BlockCondition(@NotNull Set<@NotNull Material> blocks, boolean invert) implements LocationCondition {
+public record OnBlockCondition(@NotNull Set<@NotNull Material> blocks, boolean invert) implements LocationCondition {
     @Override
     public @NotNull String toConfig(int depth, @NotNull ConfigEntry configEntry) {
         List<String> keys = blocks.stream()

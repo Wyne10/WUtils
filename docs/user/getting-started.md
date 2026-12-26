@@ -27,7 +27,7 @@ classes you use straight into your own plugin jar.
 | [Internationalization](i18n/i18n.md) | `wutils-i18n` | 5.6.1 | Per-player languages, MiniMessage/legacy text, PlaceholderAPI integration |
 | [Kotlin Support](kotlin/kotlin.md) | `wutils-i18n-kotlin` | 5.6.1 | Kotlin extensions over `wutils-i18n` — infix replacement builders, accessor shorthands |
 | [Animations](animation/animation.md) | `wutils-animation` | 2.2.3 | Sequential/parallel orchestration of particles, sounds, fireworks and titles |
-| [Structures](structure/structure.md) | `wutils-structure` | 1.2.9 | Configurable schematic placement via WorldEdit/WorldGuard |
+| [Structures](structure/structure.md) | `wutils-structure` | 1.3.1 | Configurable schematic placement via WorldEdit/WorldGuard |
 | [Databases](jdbc/jdbc.md) | `wutils-jdbc` | 2.0.0 | A pooled `Connection`/`ConnectionSource` over HikariCP and/or ORMLite, plus runtime JDBC driver download |
 | [JSON Storage](json/json.md) | `wutils-json` | 1.2.1 | Annotate a field, write/read it as its own JSON file |
 

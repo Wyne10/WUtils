@@ -37,7 +37,7 @@ Gradle project names are `:WUtils-<name>`; directory names differ (see `settings
 | `i18n/` | `:WUtils-i18n` | `wutils-i18n` | 5.6.1 | Internationalization: MiniMessage/Legacy/EnhancedLegacy interpreters, PlaceholderAPI, per-player languages, YAML/JSON/`.lang` sources |
 | `i18nKt/` | `:WUtils-i18n-kotlin` | `wutils-i18n-kotlin` | = i18n | Kotlin extensions/wrappers over `i18n` |
 | `animation/` | `:WUtils-animation` | `wutils-animation` | 2.2.3 | Sequential/parallel animation orchestration (particles, sounds, fireworks, titles) |
-| `structure/` | `:WUtils-structure` | `wutils-structure` | 1.2.9 | Configurable schematic-based structure placement via WorldEdit/WorldGuard |
+| `structure/` | `:WUtils-structure` | `wutils-structure` | 1.3.1 | Configurable schematic-based structure placement via WorldEdit/WorldGuard |
 | `jdbc/` | `:WUtils-jdbc` | `wutils-jdbc` | 2.0.0 | Connection-pool abstraction (HikariCP, ORMLite) + runtime JDBC driver download |
 | `json/` | `:WUtils-json` | `wutils-json` | 1.2.1 | Minimal annotation-driven Gson serialization |
 | `log/` | — | — | 3.4.12 | **DEPRECATED.** Commented out of `settings.gradle`. Do not document. |
