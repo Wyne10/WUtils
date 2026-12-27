@@ -1,7 +1,6 @@
 package me.wyne.wutils.structure;
 
 import com.google.common.base.Preconditions;
-import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.WorldEditException;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.extent.clipboard.BlockArrayClipboard;
@@ -15,6 +14,8 @@ import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.session.ClipboardHolder;
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.protection.flags.Flags;
+import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion;
 import me.wyne.wutils.common.plugin.PluginUtils;
 import me.wyne.wutils.config.configurables.attribute.AttributeContainer;
@@ -22,7 +23,11 @@ import me.wyne.wutils.structure.persistence.WorldStructureMemento;
 import me.wyne.wutils.structure.scheme.ClipboardScan;
 import me.wyne.wutils.structure.modifier.EditSessionModifier;
 import me.wyne.wutils.structure.modifier.PasteModifier;
+import me.wyne.wutils.structure.modifier.RegionModifier;
 import me.wyne.wutils.structure.modifier.SnapshotModifier;
+import me.wyne.wutils.structure.modifier.edit.DelTreeEditModifier;
+import me.wyne.wutils.structure.modifier.edit.ExtinguishEditModifier;
+import me.wyne.wutils.structure.modifier.edit.ForestEditModifier;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -191,13 +196,14 @@ public class WorldStructure implements AutoCloseable {
     }
 
     private Clipboard getRegionSnapshot() {
-        Preconditions.checkNotNull(clipboardRegion.getWorld(), "Clipboard region world was null during " + uniqueKey + " snapshot");
-        var region = new CuboidRegion(clipboardRegion.getWorld(), this.region.getMinimumPoint(), this.region.getMaximumPoint());
-        var snapshot = new BlockArrayClipboard(region);
-        var forwardExtentCopy = new ForwardExtentCopy(clipboardRegion.getWorld(), region, snapshot, region.getMinimumPoint());
+        var weWorld = clipboardRegion.getWorld();
+        Preconditions.checkNotNull(weWorld, "Clipboard region world was null during " + uniqueKey + " snapshot");
+        var snapshotRegion = computeSnapshotRegion(weWorld);
+        var snapshot = new BlockArrayClipboard(snapshotRegion);
+        var forwardExtentCopy = new ForwardExtentCopy(weWorld, snapshotRegion, snapshot, snapshotRegion.getMinimumPoint());
         snapshotModifiers.forEach(snapshotModifier -> {
             try {
-                snapshotModifier.apply(forwardExtentCopy, clipboardRegion.getWorld());
+                snapshotModifier.apply(forwardExtentCopy, weWorld);
             } catch (RuntimeException e) {
                 PluginUtils.getLogger().error("Structure {} snapshot modifier {} threw an exception, skipping", uniqueKey, snapshotModifier.getClass().getSimpleName(), e);
             }
@@ -210,10 +216,73 @@ public class WorldStructure implements AutoCloseable {
         return snapshot;
     }
 
+    /**
+     * Bounds the pre-spawn snapshot to the volume that paste and edit modifiers can actually mutate.
+     * Structures commonly expand their WorldGuard protection vertically via {@code outset: 256 -v}
+     * (covering Y=0..255); when player building/breaking is not allowed in the region, copying
+     * untouched sky air and deep underground stone wastes 3x-15x time and memory on spawn/despawn.
+     */
+    private @NotNull CuboidRegion computeSnapshotRegion(@NotNull com.sk89q.worldedit.world.World weWorld) {
+        BlockVector3 wgMin = this.region.getMinimumPoint();
+        BlockVector3 wgMax = this.region.getMaximumPoint();
+        boolean playerEditable = this.region.getFlag(Flags.BUILD) == StateFlag.State.ALLOW
+                || this.region.getFlag(Flags.BLOCK_PLACE) == StateFlag.State.ALLOW
+                || this.region.getFlag(Flags.BLOCK_BREAK) == StateFlag.State.ALLOW;
+        if (playerEditable) {
+            return new CuboidRegion(weWorld, wgMin, wgMax);
+        }
+
+        ProtectedCuboidRegion editBounds = new ProtectedCuboidRegion(
+                this.region.getId(),
+                true,
+                clipboardRegion.getMinimumPoint(),
+                clipboardRegion.getMaximumPoint()
+        );
+        boolean hasTreeModifier = false;
+        for (EditSessionModifier modifier : editSessionModifiers) {
+            if (modifier instanceof RegionModifier regionModifier) {
+                editBounds = regionModifier.apply(editBounds, clipboardRegion);
+            } else if (modifier instanceof ExtinguishEditModifier extinguish) {
+                int r = (int) Math.ceil(extinguish.getValue());
+                if (r > 0) {
+                    BlockVector3 center = clipboardRegion.getCenter().toBlockPoint();
+                    editBounds = new ProtectedCuboidRegion(
+                            editBounds.getId(),
+                            true,
+                            editBounds.getMinimumPoint().getMinimum(center.subtract(r, r, r)),
+                            editBounds.getMaximumPoint().getMaximum(center.add(r, r, r))
+                    );
+                }
+            }
+            if (modifier instanceof DelTreeEditModifier || modifier instanceof ForestEditModifier) {
+                hasTreeModifier = true;
+            }
+        }
+
+        BlockVector3 editMin = editBounds.getMinimumPoint();
+        BlockVector3 editMax = editBounds.getMaximumPoint();
+        if (hasTreeModifier) {
+            editMax = editMax.add(0, TREE_CANOPY_HEADROOM, 0);
+        }
+
+        int minX = Math.max(wgMin.getBlockX(), editMin.getBlockX());
+        int minY = Math.max(Math.max(weWorld.getMinY(), wgMin.getBlockY()), editMin.getBlockY());
+        int minZ = Math.max(wgMin.getBlockZ(), editMin.getBlockZ());
+        int maxX = Math.min(wgMax.getBlockX(), editMax.getBlockX());
+        int maxY = Math.min(Math.min(weWorld.getMaxY(), wgMax.getBlockY()), editMax.getBlockY());
+        int maxZ = Math.min(wgMax.getBlockZ(), editMax.getBlockZ());
+        if (minX > maxX || minY > maxY || minZ > maxZ) {
+            return new CuboidRegion(weWorld, wgMin, wgMax);
+        }
+        return new CuboidRegion(weWorld, BlockVector3.at(minX, minY, minZ), BlockVector3.at(maxX, maxY, maxZ));
+    }
+
+    private static final int TREE_CANOPY_HEADROOM = 16;
+
     private void pasteStructure() {
         var world = clipboardRegion.getWorld();
         Preconditions.checkNotNull(world, "Clipboard region world was null during " + uniqueKey + " paste");
-        try (var editSession = WorldEdit.getInstance().newEditSession(world)) {
+        try (var editSession = EditSessionUtils.newUnloggedSession(world)) {
             var clipboardHolder = new ClipboardHolder(clipboard);
             clipboardHolder.setTransform(transform);
             var pasteBuilder = clipboardHolder
@@ -231,7 +300,7 @@ public class WorldStructure implements AutoCloseable {
             throw new RuntimeException("Structure " + uniqueKey + " paste exception", e);
         }
         for (EditSessionModifier modifier : editSessionModifiers) {
-            try (var editSession = WorldEdit.getInstance().newEditSession(clipboardRegion.getWorld())) {
+            try (var editSession = EditSessionUtils.newUnloggedSession(clipboardRegion.getWorld())) {
                 modifier.apply(editSession, clipboardRegion);
             } catch (RuntimeException e) {
                 PluginUtils.getLogger().error("Structure {} edit session modifier {} threw an exception, skipping", uniqueKey, modifier.getClass().getSimpleName(), e);
@@ -257,7 +326,7 @@ public class WorldStructure implements AutoCloseable {
 
     private void restoreRegionSnapshot() {
         Preconditions.checkNotNull(clipboardRegion.getWorld(), "Clipboard region world was null during " + uniqueKey + " snapshot restore");
-        try (var editSession = WorldEdit.getInstance().newEditSession(clipboardRegion.getWorld())) {
+        try (var editSession = EditSessionUtils.newUnloggedSession(clipboardRegion.getWorld())) {
             var pasteBuilder = new ClipboardHolder(snapshot)
                     .createPaste(editSession)
                     .ignoreAirBlocks(false)
@@ -276,8 +345,8 @@ public class WorldStructure implements AutoCloseable {
     private void repairHeightmaps() {
         if (clipboardRegion.getWorld() == null) return;
         World world = BukkitAdapter.adapt(clipboardRegion.getWorld());
-        var min = region.getMinimumPoint();
-        var max = region.getMaximumPoint();
+        var min = snapshot != null ? snapshot.getMinimumPoint() : region.getMinimumPoint();
+        var max = snapshot != null ? snapshot.getMaximumPoint() : region.getMaximumPoint();
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int z = min.getZ(); z <= max.getZ(); z++) {
                 var top = world.getHighestBlockAt(x, z);

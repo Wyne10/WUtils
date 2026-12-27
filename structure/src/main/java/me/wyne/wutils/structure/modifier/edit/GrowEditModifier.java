@@ -3,18 +3,19 @@ package me.wyne.wutils.structure.modifier.edit;
 import com.google.common.base.Preconditions;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.MaxChangedBlocksException;
-import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.WorldEditException;
 import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.function.mask.Masks;
 import com.sk89q.worldedit.function.mask.RegionMask;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.math.convolution.HeightMap;
+import com.sk89q.worldedit.regions.CuboidRegion;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.block.BlockType;
 import com.sk89q.worldedit.world.block.BlockTypes;
 import me.wyne.wutils.config.configurables.attribute.AttributeFactory;
+import me.wyne.wutils.structure.EditSessionUtils;
 import me.wyne.wutils.structure.mask.MaskUtils;
 import me.wyne.wutils.structure.modifier.StructureModifier;
 import org.bukkit.configuration.ConfigurationSection;
@@ -78,14 +79,16 @@ public class GrowEditModifier extends MarginEditModifier<GrowSettings> {
         clearUnmatched(editSession, region.getWorld(), clipboardRegion, mask,
                 minX, minY, minZ, maxX, maxY, maxZ);
 
-        HeightMap heightMap = new HeightMap(editSession, region, mask);
-        int[] target = new int[width * region.getLength()];
+        int cellCount = width * region.getLength();
+        int[] naturalHeights = new int[cellCount];
+        int[] target = new int[cellCount];
 
         for (int z = minZ; z <= maxZ; z++) {
             for (int x = minX; x <= maxX; x++) {
                 int index = (z - minZ) * width + (x - minX);
                 // Matches HeightMap's own source-height computation exactly (same call + mask).
                 int natural = editSession.getHighestTerrainBlock(x, z, minY, maxY, mask);
+                naturalHeights[index] = natural;
 
                 int dx = x < structMinX ? structMinX - x : Math.max(0, x - structMaxX);
                 int dz = z < structMinZ ? structMinZ - z : Math.max(0, z - structMaxZ);
@@ -105,6 +108,7 @@ public class GrowEditModifier extends MarginEditModifier<GrowSettings> {
             }
         }
 
+        HeightMap heightMap = EditSessionUtils.newHeightMap(editSession, region, mask, naturalHeights);
         try {
             heightMap.apply(target);
         } catch (MaxChangedBlocksException e) {
@@ -118,12 +122,28 @@ public class GrowEditModifier extends MarginEditModifier<GrowSettings> {
         if (mask == null)
             return;
 
+        boolean cuboidFootprint = clipboardRegion instanceof CuboidRegion;
+        BlockVector3 structMin = clipboardRegion.getMinimumPoint();
+        BlockVector3 structMax = clipboardRegion.getMaximumPoint();
+        int structMinX = structMin.getBlockX();
+        int structMinY = structMin.getBlockY();
+        int structMinZ = structMin.getBlockZ();
+        int structMaxX = structMax.getBlockX();
+        int structMaxY = structMax.getBlockY();
+        int structMaxZ = structMax.getBlockZ();
+
         // Collect from the passed session (reads the un-mutated world) before writing anything.
         List<BlockVector3> toClear = new ArrayList<>();
         for (int x = minX; x <= maxX; x++) {
+            boolean inX = cuboidFootprint && x >= structMinX && x <= structMaxX;
             for (int z = minZ; z <= maxZ; z++) {
+                boolean inXZ = inX && z >= structMinZ && z <= structMaxZ;
                 for (int y = minY; y <= maxY; y++) {
+                    if (inXZ && y >= structMinY && y <= structMaxY)
+                        continue;
                     BlockVector3 pos = BlockVector3.at(x, y, z);
+                    if (!cuboidFootprint && clipboardRegion.contains(pos))
+                        continue;
                     BlockType type = editSession.getBlock(pos).getBlockType();
                     var material = type.getMaterial();
                     if (material.isAir() || material.isLiquid())
@@ -138,7 +158,7 @@ public class GrowEditModifier extends MarginEditModifier<GrowSettings> {
             return;
 
         var air = BlockTypes.AIR.getDefaultState();
-        try (var clearSession = WorldEdit.getInstance().newEditSession(world)) {
+        try (var clearSession = EditSessionUtils.newUnloggedSession(world)) {
             clearSession.setMask(Masks.negate(new RegionMask(clipboardRegion)));
             for (BlockVector3 pos : toClear)
                 clearSession.setBlock(pos, air);
