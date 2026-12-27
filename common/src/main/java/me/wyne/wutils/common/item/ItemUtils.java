@@ -77,11 +77,11 @@ public final class ItemUtils {
      * without durability.
      */
     public static void damageNaturally(@Nullable ItemStack item, @NotNull Player player, int damage) {
-        if (item == null) return;
+        if (item == null || damage <= 0) return;
         if (player.getGameMode() == GameMode.CREATIVE) return;
-        var meta = item.getItemMeta();
         if (item.getType().getMaxDurability() <= 0) return;
-        if (meta.isUnbreakable()) return;
+        var meta = item.getItemMeta();
+        if (meta == null || meta.isUnbreakable()) return;
         if (meta.hasEnchant(Enchantment.DURABILITY)) {
             if (ThreadLocalRandom.current().nextDouble() >= (1.0 / meta.getEnchantLevel(Enchantment.DURABILITY) + 1))
                 return;
