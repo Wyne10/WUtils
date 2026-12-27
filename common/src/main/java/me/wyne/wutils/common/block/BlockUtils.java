@@ -46,19 +46,47 @@ public final class BlockUtils {
     public static void breakActuallyNaturally(@NotNull Block block, @Nullable ItemStack tool, @NotNull Player player) {
         if (tool == null)
             tool = EMPTY_TOOL;
-        if (UNBREAKABLE_BLOCKS.contains(block.getType())) return;
-        var meta = tool.getItemMeta();
+        var blockType = block.getType();
+        if (UNBREAKABLE_BLOCKS.contains(blockType)) return;
+        boolean silkTouch = false;
+        if (NaturalBlockBreakEvent.EXP_DROPS.containsKey(blockType)
+                && player.getGameMode() != GameMode.CREATIVE
+                && player.getGameMode() != GameMode.ADVENTURE
+                && tool.getType() != Material.AIR
+                && tool.hasItemMeta()) {
+            var meta = tool.getItemMeta();
+            silkTouch = meta != null && meta.hasEnchant(Enchantment.SILK_TOUCH);
+        }
+        breakActuallyNaturally(block, tool, player, silkTouch, true);
+    }
+
+    /**
+     * Variant of {@link #breakActuallyNaturally(Block, ItemStack, Player)} for hot loops (such as
+     * multi-block mining) where the caller has already inspected {@code tool}'s Silk Touch state
+     * and optionally chooses to batch tool durability damage instead of damaging per block.
+     *
+     * @return {@code true} if the block was broken, {@code false} if unbreakable or cancelled
+     */
+    public static boolean breakActuallyNaturally(@NotNull Block block, @Nullable ItemStack tool, @NotNull Player player,
+                                                 boolean silkTouch, boolean damageTool) {
+        if (tool == null)
+            tool = EMPTY_TOOL;
+        var blockType = block.getType();
+        if (UNBREAKABLE_BLOCKS.contains(blockType)) return false;
         var drops = block.getDrops(tool, player);
         var naturalBreakEvent = new NaturalBlockBreakEvent(block, player);
         naturalBreakEvent.setDropItems(!drops.isEmpty());
-        if (meta != null && !meta.hasEnchant(Enchantment.SILK_TOUCH) &&
-                (block.getType() == Material.SPAWNER || !drops.isEmpty()))
+        naturalBreakEvent.setDamageTool(damageTool);
+        if (tool.getType() != Material.AIR && !silkTouch &&
+                (blockType == Material.SPAWNER || !drops.isEmpty()))
             setExpDrop(naturalBreakEvent);
         naturalBreakEvent.callEvent();
-        if (naturalBreakEvent.isCancelled()) return;
-        var state = block.getState();
-        if (state instanceof Container container && !naturalBreakEvent.isDropItems()) {
-            container.getInventory().clear();
+        if (naturalBreakEvent.isCancelled()) return false;
+        if (!naturalBreakEvent.isDropItems()) {
+            var state = block.getState();
+            if (state instanceof Container container) {
+                container.getInventory().clear();
+            }
         }
         block.setType(Material.AIR);
         if (naturalBreakEvent.damageTool())
@@ -70,6 +98,7 @@ public final class BlockUtils {
         if (naturalBreakEvent.isDropItems() && player.getGameMode() != GameMode.CREATIVE) {
             ItemUtils.dropActuallyNaturally(drops, naturalBreakEvent);
         }
+        return true;
     }
 
     /**

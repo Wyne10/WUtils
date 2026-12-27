@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.MaxChangedBlocksException;
 import com.sk89q.worldedit.math.BlockVector3;
+import com.sk89q.worldedit.regions.CuboidRegion;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.block.BlockCategories;
@@ -63,7 +64,18 @@ public class DelTreeEditModifier extends MarginEditModifier<DelTreeSettings> {
         World world = region.getWorld();
         Preconditions.checkNotNull(world, "Deltree modifier region world is null");
 
-        Predicate<BlockVector3> inScope = getValue().includeClipboard()
+        boolean includeClipboard = getValue().includeClipboard();
+        boolean cuboidFootprint = !includeClipboard && clipboardRegion instanceof CuboidRegion;
+        BlockVector3 structMin = clipboardRegion.getMinimumPoint();
+        BlockVector3 structMax = clipboardRegion.getMaximumPoint();
+        int structMinX = structMin.getBlockX();
+        int structMinY = structMin.getBlockY();
+        int structMinZ = structMin.getBlockZ();
+        int structMaxX = structMax.getBlockX();
+        int structMaxY = structMax.getBlockY();
+        int structMaxZ = structMax.getBlockZ();
+
+        Predicate<BlockVector3> inScope = includeClipboard
                 ? pos -> true
                 : pos -> !clipboardRegion.contains(pos);
 
@@ -79,13 +91,20 @@ public class DelTreeEditModifier extends MarginEditModifier<DelTreeSettings> {
         Set<BlockVector3> processed = new HashSet<>();
         List<BlockVector3> toRemove = new ArrayList<>();
         for (int x = minX; x <= maxX; x++) {
+            boolean inX = cuboidFootprint && x >= structMinX && x <= structMaxX;
             for (int z = minZ; z <= maxZ; z++) {
+                boolean inXZ = inX && z >= structMinZ && z <= structMaxZ;
                 for (int y = maxY; y >= minY; y--) {
+                    if (inXZ && y >= structMinY && y <= structMaxY)
+                        continue;
                     BlockVector3 pos = BlockVector3.at(x, y, z);
-                    if (processed.contains(pos) || !inScope.test(pos) || !isTreeBlock(editSession.getBlock(pos).getBlockType()))
+                    if ((!processed.isEmpty() && processed.contains(pos)) || (!cuboidFootprint && !inScope.test(pos)))
+                        continue;
+                    BlockType type = editSession.getBlock(pos).getBlockType();
+                    if (!isTreeBlock(type))
                         continue;
                     Set<BlockVector3> tree = new HashSet<>();
-                    if (isFloating(editSession, pos, inScope, tree))
+                    if (isFloating(editSession, pos, type, inScope, tree))
                         toRemove.addAll(tree);
                     processed.addAll(tree);
                 }
@@ -102,18 +121,20 @@ public class DelTreeEditModifier extends MarginEditModifier<DelTreeSettings> {
     }
 
     private static boolean isFloating(@NotNull EditSession editSession, @NotNull BlockVector3 origin,
-                                      @NotNull Predicate<BlockVector3> inScope, @NotNull Set<BlockVector3> tree) {
+                                      @NotNull BlockType originType, @NotNull Predicate<BlockVector3> inScope,
+                                      @NotNull Set<BlockVector3> tree) {
         Set<BlockVector3> visited = new HashSet<>();
         Deque<BlockVector3> queue = new ArrayDeque<>();
+        Deque<Boolean> trunkQueue = new ArrayDeque<>();
         queue.addLast(origin);
+        trunkQueue.addLast(isTrunk(originType));
         visited.add(origin);
         tree.add(origin);
         boolean floating = true;
         while (!queue.isEmpty()) {
             BlockVector3 current = queue.removeFirst();
-            BlockType currentType = editSession.getBlock(current).getBlockType();
             // Leaves and vines may rest on the ground without anchoring the tree; only trunks do.
-            boolean currentIsTrunk = !(BlockCategories.LEAVES.contains(currentType) || currentType == BlockTypes.VINE);
+            boolean currentIsTrunk = trunkQueue.removeFirst();
             for (BlockVector3 direction : DIRECTIONS) {
                 BlockVector3 next = current.add(direction);
                 if (origin.distanceSq(next) > RANGE_SQ || !visited.add(next))
@@ -126,12 +147,17 @@ public class DelTreeEditModifier extends MarginEditModifier<DelTreeSettings> {
                 if (isTreeBlock(type)) {
                     tree.add(next);
                     queue.addLast(next);
+                    trunkQueue.addLast(isTrunk(type));
                 } else if (currentIsTrunk) {
                     floating = false;
                 }
             }
         }
         return floating;
+    }
+
+    private static boolean isTrunk(@NotNull BlockType type) {
+        return !(BlockCategories.LEAVES.contains(type) || type == BlockTypes.VINE);
     }
 
     private static boolean isTreeBlock(@NotNull BlockType type) {
