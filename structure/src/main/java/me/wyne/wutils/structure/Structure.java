@@ -60,7 +60,6 @@ import me.wyne.wutils.structure.region.StructureRegion;
 import me.wyne.wutils.structure.region.condition.RegionCondition;
 import me.wyne.wutils.structure.scheme.Scheme;
 import org.bukkit.Bukkit;
-import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.Contract;
@@ -277,7 +276,7 @@ public class Structure implements CompositeConfigSerializable, ConfigDeserializa
         if (elapsedMillis > timeoutMillis)
             return CompletableFuture.failedFuture(new IllegalStateException("Couldn't generate intermediate structure in " + timeoutMillis + " ms"));
         return CompletableFuture.supplyAsync(location::getLocation, Schedulers.sync())
-                .thenCompose(loc -> WorldUtils.getHighestLocationAtAsync(loc, HeightMap.OCEAN_FLOOR))
+                .thenCompose(loc -> WorldUtils.getHighestLocationAtAsync(loc, location.getHeightMap()))
                 .thenComposeAsync(highestLocation -> {
                     if (token != null && token.isCancelled())
                         return getIntermediateStructure(startTime, System.currentTimeMillis() - startTime, timeoutMillis, token, executor);

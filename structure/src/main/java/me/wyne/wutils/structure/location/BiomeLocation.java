@@ -7,6 +7,7 @@ import me.wyne.wutils.common.world.BiomePreset;
 import me.wyne.wutils.config.ConfigEntry;
 import me.wyne.wutils.config.configurable.ConfigBuilder;
 import me.wyne.wutils.config.configurables.attribute.GenericFactory;
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.block.Biome;
 import org.bukkit.configuration.ConfigurationSection;
@@ -35,6 +36,11 @@ public record BiomeLocation(@NotNull RandomLocation origin, @NotNull Set<@NotNul
 
     public static final int DEFAULT_RADIUS = 6400;
     private static final int BOUNDS_ATTEMPTS = 16;
+
+    @Override
+    public @NotNull HeightMap getHeightMap() {
+        return origin.getHeightMap();
+    }
 
     @Override
     public @NotNull Location getLocation() {
@@ -90,6 +96,7 @@ public record BiomeLocation(@NotNull RandomLocation origin, @NotNull Set<@NotNul
         return builder
                 .append(depth, "radius", radius)
                 .append(depth, "near", near)
+                .appendIfNotEqual(depth, "height-map", origin.heightMap().name(), DEFAULT_HEIGHT_MAP.name())
                 .buildNoTrail();
     }
 

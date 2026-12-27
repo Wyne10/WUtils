@@ -149,9 +149,11 @@ checked in this order — the first match wins:
 (`-border`, `+border`, or bare `border` — min edge on the left of `..`, max edge on the
 right, with optional offsets like `border-100`) or the shorthand `range: border` to track
 the world's live `WorldBorder` on X/Z (and world height limits on Y). A candidate location
-is never trusted as final — it's snapped to the highest `OCEAN_FLOOR` block (`+1`) and checked
-against every condition before being used (use the `heightMap` modifier to move placement to a
-different height map afterward).
+is never trusted as final — it's snapped to the highest block (`+1`) on the location's
+`height-map` (any Bukkit `HeightMap` name, optional on every strategy, default
+`OCEAN_FLOOR`) and checked against every condition before being used (use the `heightMap`
+modifier if you want conditions checked on one height map and placement moved to another
+afterward).
 
 ## Conditions
 

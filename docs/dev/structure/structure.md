@@ -74,7 +74,7 @@ Generation happens in two phases, both retried together as one unit:
 
 ```mermaid
 flowchart TD
-    A["location.getLocation()\n(candidate point, main thread)"] --> B["snap to ocean floor + 1\n(WorldUtils.getHighestLocationAtAsync, OCEAN_FLOOR)"]
+    A["location.getLocation()\n(candidate point, main thread)"] --> B["snap to heightMap + 1\n(WorldUtils.getHighestLocationAtAsync, location.getHeightMap())"]
     B --> C{LocationConditions\nall pass?}
     C -- no --> A
     C -- yes --> D["scheme.getClipboard()"]
@@ -91,7 +91,8 @@ flowchart TD
 **Phase 1 — location and clipboard**
 (`getIntermediateStructure`, `structure/src/main/java/me/wyne/wutils/structure/Structure.java:274-311`).
 The `StructureLocation` yields a candidate point; the caller snaps it to the
-highest `HeightMap.OCEAN_FLOOR` block (`+1`) and checks every `LocationCondition`
+highest block on `location.getHeightMap()` (default `HeightMap.OCEAN_FLOOR`,
+`+1`) and checks every `LocationCondition`
 (see [Locations and Conditions](locations.md)). Any failure restarts the
 whole attempt from a fresh candidate location. Once a location survives, the
 `Scheme` supplies the clipboard, `ClipboardModifier`s pick the paste
