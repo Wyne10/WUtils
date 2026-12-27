@@ -9,6 +9,7 @@ import me.wyne.wutils.config.ConfigEntry;
 import me.wyne.wutils.config.configurable.ConfigBuilder;
 import me.wyne.wutils.config.configurables.attribute.GenericFactory;
 import org.bukkit.Bukkit;
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
@@ -21,7 +22,18 @@ import org.jetbrains.annotations.Nullable;
  * <p><b>Sharp edge:</b> {@link #getLocation()} loops until it draws a point outside
  * {@code except}, so an {@code except} that covers the whole {@code range} hangs forever.</p>
  */
-public record RandomLocation(@NotNull LocationRange range, @Nullable VectorRange except) implements StructureLocation {
+public record RandomLocation(@NotNull LocationRange range, @Nullable VectorRange except,
+                             @NotNull HeightMap heightMap) implements StructureLocation {
+
+    public RandomLocation(@NotNull LocationRange range, @Nullable VectorRange except) {
+        this(range, except, DEFAULT_HEIGHT_MAP);
+    }
+
+    @Override
+    public @NotNull HeightMap getHeightMap() {
+        return heightMap;
+    }
+
     @Override
     public @NotNull Location getLocation() {
         var random = range.getRandom();
@@ -49,6 +61,7 @@ public record RandomLocation(@NotNull LocationRange range, @Nullable VectorRange
                 .append(depth, "world", range.getWorld().getName())
                 .append(depth, "range", range)
                 .append(depth, "except", except)
+                .appendIfNotEqual(depth, "height-map", heightMap.name(), DEFAULT_HEIGHT_MAP.name())
                 .buildNoTrail();
     }
 
@@ -62,7 +75,8 @@ public record RandomLocation(@NotNull LocationRange range, @Nullable VectorRange
             if (section.contains("except")) {
                 except = BorderLocationRange.parseVectorRange(world, section.getString("except"));
             }
-            return new RandomLocation(locationRange, except);
+            var heightMap = StructureLocation.parseHeightMap(section);
+            return new RandomLocation(locationRange, except, heightMap);
         }
     }
 }

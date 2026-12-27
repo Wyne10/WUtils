@@ -6,13 +6,13 @@ description: >-
 
 # Locations and Conditions
 
-A `StructureLocation` (`structure/src/main/java/me/wyne/wutils/structure/location/StructureLocation.java:17`)
+A `StructureLocation` (`structure/src/main/java/me/wyne/wutils/structure/location/StructureLocation.java:19`)
 supplies a *candidate* placement point for a structure. It is never trusted
-as final: `Structure#create` snaps whatever it returns to the highest solid
-block (`+1`) and re-validates it against every `LocationCondition` before
-using it — a rejected candidate just costs one more iteration of the
-generation retry loop (see the pipeline diagram in
-[WUtils Structure](structure.md)).
+as final: `Structure#create` snaps whatever it returns to the highest block
+on `StructureLocation#getHeightMap()` (default `HeightMap.OCEAN_FLOOR`, `+1`)
+and re-validates it against every `LocationCondition` before using it — a
+rejected candidate just costs one more iteration of the generation retry loop
+(see the pipeline diagram in [WUtils Structure](structure.md)).
 
 ## Choosing a location strategy
 
@@ -46,6 +46,7 @@ my-structure:
     world: world
     range: "-500..500, 0..255, -500..500"   # x, y, z ranges
     except: "-50..50, 0..255, -50..50"       # never land inside spawn
+    height-map: OCEAN_FLOOR                  # optional; default OCEAN_FLOOR
 
 # NearestStructureLocation: near (or far from) a vanilla structure
 my-structure:
@@ -70,10 +71,17 @@ my-structure:
 `world`, `range`, and `except` all come from `RandomLocation`'s own config —
 `BiomeLocation` and `NearestStructureLocation` each build a `RandomLocation`
 internally as their search `origin`
-(`structure/src/main/java/me/wyne/wutils/structure/location/BiomeLocation.java:99-101`,
-`structure/src/main/java/me/wyne/wutils/structure/location/NearestStructureLocation.java:100-102`),
+(`structure/src/main/java/me/wyne/wutils/structure/location/BiomeLocation.java:105-107`,
+`structure/src/main/java/me/wyne/wutils/structure/location/NearestStructureLocation.java:106-108`),
 so those three keys apply to all three dynamic strategies, not just
 `RandomLocation` on its own.
+
+`height-map` is optional on **every** strategy (including `SetLocation`),
+accepting any Bukkit `HeightMap` enum name (default `OCEAN_FLOOR`, parsed by
+`StructureLocation.parseHeightMap`). `BiomeLocation` and
+`NearestStructureLocation` delegate `getHeightMap()` to their `origin`
+`RandomLocation`, and `toConfig()` omits `height-map` when it equals the
+default.
 
 ## `SetLocation`
 

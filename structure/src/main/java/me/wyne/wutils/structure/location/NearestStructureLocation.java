@@ -6,6 +6,7 @@ import me.wyne.wutils.common.location.LocationUtils;
 import me.wyne.wutils.config.ConfigEntry;
 import me.wyne.wutils.config.configurable.ConfigBuilder;
 import me.wyne.wutils.config.configurables.attribute.GenericFactory;
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.StructureType;
 import org.bukkit.configuration.ConfigurationSection;
@@ -40,6 +41,11 @@ public record NearestStructureLocation(@NotNull RandomLocation origin, @NotNull 
     public static final int DEFAULT_RADIUS = 100;
     public static final boolean DEFAULT_FIND_UNEXPLORED = false;
     private static final int BOUNDS_ATTEMPTS = 16;
+
+    @Override
+    public @NotNull HeightMap getHeightMap() {
+        return origin.getHeightMap();
+    }
 
     @Override
     public @NotNull Location getLocation() {
@@ -91,6 +97,7 @@ public record NearestStructureLocation(@NotNull RandomLocation origin, @NotNull 
                 .append(depth, "radius", radius)
                 .appendIfNotEqual(depth, "find-unexplored", findUnexplored, DEFAULT_FIND_UNEXPLORED)
                 .append(depth, "near", near)
+                .appendIfNotEqual(depth, "height-map", origin.heightMap().name(), DEFAULT_HEIGHT_MAP.name())
                 .buildNoTrail();
     }
 

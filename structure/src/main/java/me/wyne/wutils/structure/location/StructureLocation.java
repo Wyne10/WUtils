@@ -1,8 +1,10 @@
 package me.wyne.wutils.structure.location;
 
+import com.google.common.base.Preconditions;
 import me.wyne.wutils.common.config.ConfigUtils;
 import me.wyne.wutils.config.configurable.CompositeConfigSerializable;
 import me.wyne.wutils.config.configurables.attribute.GenericFactory;
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
@@ -16,11 +18,28 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface StructureLocation extends CompositeConfigSerializable {
 
+    @NotNull HeightMap DEFAULT_HEIGHT_MAP = HeightMap.OCEAN_FLOOR;
+
     /**
-     * Returns a candidate placement point. The caller snaps it to the highest solid block
-     * and re-validates it before use; this is not necessarily a valid final placement.
+     * Returns a candidate placement point. The caller snaps it to the highest block on
+     * {@link #getHeightMap()} and re-validates it before use; this is not necessarily a valid
+     * final placement.
      */
     @NotNull Location getLocation();
+
+    /**
+     * Returns the {@link HeightMap} used to snap the candidate location to the surface.
+     */
+    default @NotNull HeightMap getHeightMap() {
+        return DEFAULT_HEIGHT_MAP;
+    }
+
+    static @NotNull HeightMap parseHeightMap(@NotNull ConfigurationSection section) {
+        var name = section.getString("height-map", DEFAULT_HEIGHT_MAP.name());
+        var heightMap = ConfigUtils.getByName(name, HeightMap.class);
+        Preconditions.checkNotNull(heightMap, "Invalid height map '" + name + "' at " + ConfigUtils.getPath(section, "height-map"));
+        return heightMap;
+    }
 
     /**
      * Builds a {@link StructureLocation} from config, dispatching on which keys are present
