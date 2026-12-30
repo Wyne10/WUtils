@@ -11,6 +11,7 @@ import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.block.Biome;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,10 +24,12 @@ import java.util.concurrent.ThreadLocalRandom;
  * A location near a biome, drawn from an {@code origin} {@link RandomLocation}.
  *
  * <p>{@link #getLocation()} draws an origin point, locates the nearest matching biome within
- * {@code radius} via {@link org.bukkit.World#locateNearestBiome World#locateNearestBiome}, then tries up to {@value #BOUNDS_ATTEMPTS}
- * random points at a {@code near} distance from it, falling back to the plain origin point if
- * none lands inside the origin range (or if no matching biome is found at all). {@code invert}
- * selects a biome <em>not</em> in {@code biomes} instead of one that is.</p>
+ * {@code radius} (clamped to the farthest distance that can still reach {@code origin}'s bounds
+ * after offsetting by {@code near}) via {@link org.bukkit.World#locateNearestBiome World#locateNearestBiome},
+ * then tries up to {@value #BOUNDS_ATTEMPTS} random points at a {@code near} distance from it,
+ * falling back to the plain origin point if none lands inside the origin range (or if no
+ * matching biome is found at all). {@code invert} selects a biome <em>not</em> in {@code biomes}
+ * instead of one that is.</p>
  *
  * <p>{@link org.bukkit.World#locateNearestBiome World#locateNearestBiome} is expensive and must be called on the main thread.</p>
  */
@@ -35,6 +38,7 @@ public record BiomeLocation(@NotNull RandomLocation origin, @NotNull Set<@NotNul
                             @Nullable List<@NotNull String> presets) implements StructureLocation {
 
     public static final int DEFAULT_RADIUS = 6400;
+    private static final int SEARCH_STEP = 64;
     private static final int BOUNDS_ATTEMPTS = 16;
 
     @Override
@@ -48,7 +52,7 @@ public record BiomeLocation(@NotNull RandomLocation origin, @NotNull Set<@NotNul
         Biome target = pickBiome();
         if (target == null)
             return from;
-        Location found = from.getWorld().locateNearestBiome(from, target, radius, 64);
+        Location found = from.getWorld().locateNearestBiome(from, target, effectiveRadius(from), SEARCH_STEP);
         if (found == null)
             return from;
         for (int attempt = 0; attempt < BOUNDS_ATTEMPTS; attempt++) {
@@ -57,6 +61,19 @@ public record BiomeLocation(@NotNull RandomLocation origin, @NotNull Set<@NotNul
                 return candidate;
         }
         return from;
+    }
+
+    /**
+     * Clamps {@code radius} to the farthest Chebyshev distance from {@code from} that can still
+     * yield a candidate inside {@code origin}'s bounds after offsetting by {@code near}.
+     */
+    private int effectiveRadius(@NotNull Location from) {
+        Vector min = origin.range().getMin();
+        Vector max = origin.range().getMax();
+        double reachX = Math.max(Math.abs(from.getX() - min.getX()), Math.abs(max.getX() - from.getX()));
+        double reachZ = Math.max(Math.abs(from.getZ() - min.getZ()), Math.abs(max.getZ() - from.getZ()));
+        long maxUseful = (long) Math.ceil(Math.max(reachX, reachZ)) + Math.max(0L, near.getMax());
+        return (int) Math.min(radius, Math.max(SEARCH_STEP, maxUseful));
     }
 
     /**
