@@ -132,6 +132,10 @@ Both follow the same pattern, differing only in what they search for:
 1. Draw an origin point from the `RandomLocation` search volume.
 2. Locate the nearest matching biome (`World#locateNearestBiome`) or
    structure (`World#locateNearestStructure`) within `radius` of the origin.
+   `BiomeLocation` clamps the effective search radius to the farthest
+   Chebyshev distance from the origin that can still land inside `origin`'s
+   bounds after applying `near`, avoiding wasted main-thread scans when the
+   configured `radius` (default `6400`) exceeds the search volume.
    `invert` flips the pool to "any biome/structure type *not* listed".
 3. If nothing is found, or nothing was configured to search for (empty
    pool), fall back to the plain origin point.
